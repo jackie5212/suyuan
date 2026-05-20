@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>产品溯源系统 - 批次管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        /* 顶部导航栏 */
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 0 30px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .navbar-brand {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .navbar-user {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .btn-back {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-back:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* 主容器 */
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        /* 页面标题 */
+        .page-header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .page-title {
+            font-size: 24px;
+            color: #333;
+        }
+
+        .btn-add {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: transform 0.2s;
+        }
+
+        .btn-add:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        /* 批次列表 */
+        .batch-list {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+
+        .batch-item {
+            padding: 20px 30px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .batch-item:last-child {
+            border-bottom: none;
+        }
+
+        .batch-item:hover {
+            background: #f9f9f9;
+        }
+
+        .batch-info {
+            flex: 1;
+        }
+
+        .batch-no {
+            font-size: 18px;
+            color: #333;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .batch-meta {
+            font-size: 13px;
+            color: #999;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .batch-meta span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-enabled {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .status-disabled {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .batch-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-view, .btn-edit, .btn-delete {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .btn-view {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .btn-view:hover {
+            background: #bbdefb;
+        }
+
+        .btn-edit {
+            background: #fff3e0;
+            color: #ef6c00;
+        }
+
+        .btn-edit:hover {
+            background: #ffe0b2;
+        }
+
+        .btn-delete {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .btn-delete:hover {
+            background: #ffcdd2;
+        }
+
+        /* 分页 */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            margin-top: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .pagination button {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .pagination button:hover:not(:disabled) {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination-info {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        /* 模态框样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 600px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover,
+        .close:focus {
+            color: black;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .qr-code-display {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .qr-code-display img {
+            max-width: 200px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <div class="navbar">
+        <div class="navbar-brand">📦 产品溯源系统</div>
+        <div class="navbar-user">
+            <button class="btn-back" onclick="window.location.href='/dashboard'">← 返回</button>
+            <span id="userName">加载中...</span>
+        </div>
+    </div>
+
+    <!-- 主容器 -->
+    <div class="container">
+        <!-- 页面标题 -->
+        <div class="page-header">
+            <h1 class="page-title">批次管理</h1>
+            <button class="btn-add" onclick="showCreateModal()">+ 创建批次</button>
+        </div>
+
+        <!-- 批次列表 -->
+        <div class="batch-list" id="batchList">
+            <div class="empty-state">
+                <div class="empty-state-icon">🏷️</div>
+                <p>加载中...</p>
+            </div>
+        </div>
+
+        <!-- 分页 -->
+        <div class="pagination" id="pagination" style="display: none;">
+            <button id="prevBtn" onclick="changePage(-1)">上一页</button>
+            <span class="pagination-info" id="pageInfo">第 1 页</span>
+            <button id="nextBtn" onclick="changePage(1)">下一页</button>
+        </div>
+    </div>
+
+    <!-- 创建批次模态框 -->
+    <div id="createModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeCreateModal()">&times;</span>
+            <h2>创建新批次</h2>
+            <form id="createForm">
+                <div class="form-group">
+                    <label for="productId">所属产品 *</label>
+                    <select id="productId" required>
+                        <option value="">请选择产品</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="batchNo">批次编号</label>
+                    <input type="text" id="batchNo" placeholder="留空则自动生成">
+                </div>
+                <div class="form-group">
+                    <label for="produceDate">生产日期 *</label>
+                    <input type="date" id="produceDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="expireDate">过期日期</label>
+                    <input type="date" id="expireDate">
+                </div>
+                <div class="form-group">
+                    <label for="quantity">数量 *</label>
+                    <input type="number" id="quantity" min="1" value="1" required>
+                </div>
+                <button type="submit" class="btn-submit">创建批次</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 编辑批次模态框 -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeEditModal()">&times;</span>
+            <h2>编辑批次</h2>
+            <form id="editForm">
+                <div class="form-group">
+                    <label for="editProductId">所属产品 *</label>
+                    <select id="editProductId" required>
+                        <option value="">请选择产品</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="editBatchNo">批次编号</label>
+                    <input type="text" id="editBatchNo" readonly>
+                </div>
+                <div class="form-group">
+                    <label for="editProduceDate">生产日期 *</label>
+                    <input type="date" id="editProduceDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="editExpireDate">过期日期</label>
+                    <input type="date" id="editExpireDate">
+                </div>
+                <div class="form-group">
+                    <label for="editQuantity">数量 *</label>
+                    <input type="number" id="editQuantity" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="editStatus">状态</label>
+                    <select id="editStatus">
+                        <option value="1">启用</option>
+                        <option value="0">禁用</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-submit">更新批次</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 查看批次详情模态框 -->
+    <div id="viewModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeViewModal()">&times;</span>
+            <h2>批次详情</h2>
+            <div id="batchDetailContent">
+                <!-- 批次详情内容将在这里动态加载 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = '/api/v1';
+        let currentPage = 1;
+        let pageSize = 10;
+        let totalBatches = 0;
+        let products = [];
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUserInfo();
+            loadProducts();
+            loadBatches();
+            
+            // 绑定表单提交事件
+            document.getElementById('createForm').addEventListener('submit', createBatch);
+            document.getElementById('editForm').addEventListener('submit', updateBatch);
+        });
+
+        // 加载用户信息
+        function loadUserInfo() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login';
+                return;
+            }
+
+            fetch(`${API_BASE_URL}/auth/profile`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    document.getElementById('userName').textContent = data.data.nickname;
+                }
+            })
+            .catch(err => {
+                console.error('Load user info error:', err);
+            });
+        }
+
+        // 加载产品列表（用于创建批次时选择）
+        async function loadProducts() {
+            const token = localStorage.getItem('token');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/products?page=1&page_size=100`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200) {
+                    products = data.data.list || [];
+                    populateProductSelect();
+                }
+            } catch (error) {
+                console.error('Load products error:', error);
+            }
+        }
+
+        // 填充产品下拉框
+        function populateProductSelect() {
+            const select = document.getElementById('productId');
+            const editSelect = document.getElementById('editProductId');
+            
+            // 清空现有选项（保留第一个默认选项）
+            select.innerHTML = '<option value="">请选择产品</option>';
+            editSelect.innerHTML = '<option value="">请选择产品</option>';
+            
+            products.forEach(product => {
+                // 添加到创建表单
+                const option1 = document.createElement('option');
+                option1.value = product.id;
+                option1.textContent = product.name;
+                select.appendChild(option1);
+                
+                // 添加到编辑表单
+                const option2 = document.createElement('option');
+                option2.value = product.id;
+                option2.textContent = product.name;
+                editSelect.appendChild(option2);
+            });
+        }
+
+        // 加载批次列表
+        async function loadBatches() {
+            const token = localStorage.getItem('token');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/batches?page=${currentPage}&page_size=${pageSize}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200) {
+                    const batches = data.data.list || [];
+                    totalBatches = data.data.total || 0;
+                    renderBatches(batches);
+                    renderPagination();
+                } else {
+                    alert('❌ 加载失败：' + (data.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('Load batches error:', error);
+                alert('❌ 网络错误：' + error.message);
+            }
+        }
+
+        // 渲染批次列表
+        function renderBatches(batches) {
+            const listEl = document.getElementById('batchList');
+
+            if (batches.length === 0) {
+                listEl.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🏷️</div>
+                        <p>暂无批次，点击右上角创建</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = batches.map(batch => `
+                <div class="batch-item">
+                    <div class="batch-info">
+                        <div class="batch-no">${batch.batch_no}</div>
+                        <div class="batch-meta">
+                            <span>📦 ${batch.product ? batch.product.name : '未知产品'}</span>
+                            <span>📅 生产: ${new Date(batch.produce_date).toLocaleDateString('zh-CN')}</span>
+                            ${batch.expire_date ? `<span>⏰ 过期: ${new Date(batch.expire_date).toLocaleDateString('zh-CN')}</span>` : ''}
+                            <span>🔢 数量: ${batch.quantity}</span>
+                            <span class="status-badge ${batch.status === 1 ? 'status-enabled' : 'status-disabled'}">
+                                ${batch.status === 1 ? '启用' : '禁用'}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="batch-actions">
+                        <button class="btn-view" onclick="viewBatch('${batch.batch_no}')">查看</button>
+                        <button class="btn-edit" onclick="editBatch('${batch.batch_no}')">编辑</button>
+                        <button class="btn-delete" onclick="deleteBatch('${batch.batch_no}', '${batch.batch_no}')">删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 渲染分页
+        function renderPagination() {
+            const paginationEl = document.getElementById('pagination');
+            const totalPages = Math.ceil(totalBatches / pageSize);
+
+            if (totalPages <= 1) {
+                paginationEl.style.display = 'none';
+                return;
+            }
+
+            paginationEl.style.display = 'flex';
+            document.getElementById('pageInfo').textContent = `第 ${currentPage} / ${totalPages} 页（共 ${totalBatches} 个批次）`;
+            document.getElementById('prevBtn').disabled = currentPage === 1;
+            document.getElementById('nextBtn').disabled = currentPage === totalPages;
+        }
+
+        // 切换页码
+        function changePage(delta) {
+            currentPage += delta;
+            loadBatches();
+        }
+
+        // 显示创建批次模态框
+        function showCreateModal() {
+            document.getElementById('createModal').style.display = 'block';
+        }
+
+        // 关闭创建批次模态框
+        function closeCreateModal() {
+            document.getElementById('createModal').style.display = 'none';
+            document.getElementById('createForm').reset();
+        }
+
+        // 创建批次
+        async function createBatch(event) {
+            event.preventDefault();
+            
+            const token = localStorage.getItem('token');
+            const productId = document.getElementById('productId').value;
+            const batchNo = document.getElementById('batchNo').value;
+            const produceDate = document.getElementById('produceDate').value;
+            const expireDate = document.getElementById('expireDate').value;
+            const quantity = document.getElementById('quantity').value;
+
+            if (!productId || !produceDate || !quantity) {
+                alert('请填写必填项');
+                return;
+            }
+
+            // 转换日期格式为 ISO 8601
+            const produceDateISO = new Date(produceDate).toISOString();
+            const expireDateISO = expireDate ? new Date(expireDate).toISOString() : null;
+
+            const batchData = {
+                product_id: parseInt(productId),
+                batch_no: batchNo || undefined,
+                produce_date: produceDateISO,
+                expire_date: expireDateISO,
+                quantity: parseInt(quantity)
+            };
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/batches`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(batchData)
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200) {
+                    alert('✅ 批次创建成功');
+                    closeCreateModal();
+                    loadBatches();
+                } else {
+                    alert('❌ 创建失败：' + (data.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('Create batch error:', error);
+                alert('❌ 网络错误：' + error.message);
+            }
+        }
+
+        // 查看批次详情
+        async function viewBatch(batchNo) {
+            const token = localStorage.getItem('token');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/batches/${batchNo}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200) {
+                    const batch = data.data.batch;
+                    const nodes = data.data.nodes || [];
+                    const reports = data.data.reports || [];
+                    
+                    let detailHtml = `
+                        <div class="form-group">
+                            <label>批次编号</label>
+                            <div>${batch.batch_no}</div>
+                        </div>
+                        <div class="form-group">
+                            <label>所属产品</label>
+                            <div>${batch.product ? batch.product.name : '未知产品'}</div>
+                        </div>
+                        <div class="form-group">
+                            <label>生产日期</label>
+                            <div>${new Date(batch.produce_date).toLocaleDateString('zh-CN')}</div>
+                        </div>
+                        ${batch.expire_date ? `
+                        <div class="form-group">
+                            <label>过期日期</label>
+                            <div>${new Date(batch.expire_date).toLocaleDateString('zh-CN')}</div>
+                        </div>
+                        ` : ''}
+                        <div class="form-group">
+                            <label>数量</label>
+                            <div>${batch.quantity}</div>
+                        </div>
+                        <div class="form-group">
+                            <label>状态</label>
+                            <div><span class="status-badge ${batch.status === 1 ? 'status-enabled' : 'status-disabled'}">
+                                ${batch.status === 1 ? '启用' : '禁用'}
+                            </span></div>
+                        </div>
+                    `;
+
+                    if (batch.qr_code) {
+                        detailHtml += `
+                            <div class="form-group">
+                                <label>二维码</label>
+                                <div class="qr-code-display">
+                                    <img src="/${batch.qr_code}" alt="批次二维码">
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    if (nodes.length > 0) {
+                        detailHtml += `
+                            <div class="form-group">
+                                <label>溯源节点 (${nodes.length})</label>
+                                <ul style="padding-left: 20px; margin-top: 10px;">
+                                    ${nodes.map(node => `<li>${node.node_type}: ${node.description || '无描述'} (${new Date(node.created_at).toLocaleDateString('zh-CN')})</li>`).join('')}
+                                </ul>
+                            </div>
+                        `;
+                    }
+
+                    if (reports.length > 0) {
+                        detailHtml += `
+                            <div class="form-group">
+                                <label>质量检测报告 (${reports.length})</label>
+                                <ul style="padding-left: 20px; margin-top: 10px;">
+                                    ${reports.map(report => `<li>${report.report_name || '未命名报告'} - ${new Date(report.issued_date).toLocaleDateString('zh-CN')}</li>`).join('')}
+                                </ul>
+                            </div>
+                        `;
+                    }
+
+                    document.getElementById('batchDetailContent').innerHTML = detailHtml;
+                    document.getElementById('viewModal').style.display = 'block';
+                } else {
+                    alert('❌ 获取批次详情失败：' + (data.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('View batch error:', error);
+                alert('❌ 网络错误：' + error.message);
+            }
+        }
+
+        // 关闭查看批次模态框
+        function closeViewModal() {
+            document.getElementById('viewModal').style.display = 'none';
+        }
+
+        // 编辑批次
+        async function editBatch(batchNo) {
+            const token = localStorage.getItem('token');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/batches/${batchNo}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200) {
+                    const batch = data.data.batch;
+                    
+                    // 填充编辑表单
+                    document.getElementById('editProductId').value = batch.product_id;
+                    document.getElementById('editBatchNo').value = batch.batch_no;
+                    document.getElementById('editProduceDate').value = batch.produce_date.split('T')[0];
+                    if (batch.expire_date) {
+                        document.getElementById('editExpireDate').value = batch.expire_date.split('T')[0];
+                    }
+                    document.getElementById('editQuantity').value = batch.quantity;
+                    document.getElementById('editStatus').value = batch.status;
+                    
+                    // 保存当前批次号用于更新
+                    document.getElementById('editForm').dataset.batchNo = batchNo;
+                    
+                    document.getElementById('editModal').style.display = 'block';
+                } else {
+                    alert('❌ 获取批次信息失败：' + (data.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('Edit batch error:', error);
+                alert('❌ 网络错误：' + error.message);
+            }
+        }
+
+        // 更新批次
+        async function updateBatch(event) {
+            event.preventDefault();
+            
+            const token = localStorage.getItem('token');
+            const batchNo = document.getElementById('editForm').dataset.batchNo;
+            const productId = document.getElementById('editProductId').value;
+            const produceDate = document.getElementById('editProduceDate').value;
+            const expireDate = document.getElementById('editExpireDate').value;
+            const quantity = document.getElementById('editQuantity').value;
+            const status = document.getElementById('editStatus').value;
+
+            if (!productId || !produceDate || !quantity) {
+                alert('请填写必填项');
+                return;
+            }
+
+            // 转换日期格式为 ISO 8601
+            const produceDateISO = new Date(produceDate).toISOString();
+            const expireDateISO = expireDate ? new Date(expireDate).toISOString() : null;
+
+            const batchData = {
+                product_id: parseInt(productId),
+                produce_date: produceDateISO,
+                expire_date: expireDateISO,
+                quantity: parseInt(quantity),
+                status: parseInt(status)
+            };
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/batches/${batchNo}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(batchData)
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200) {
+                    alert('✅ 批次更新成功');
+                    closeEditModal();
+                    loadBatches();
+                } else {
+                    alert('❌ 更新失败：' + (data.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('Update batch error:', error);
+                alert('❌ 网络错误：' + error.message);
+            }
+        }
+
+        // 关闭编辑批次模态框
+        function closeEditModal() {
+            document.getElementById('editModal').style.display = 'none';
+            document.getElementById('editForm').reset();
+        }
+
+        // 删除批次
+        async function deleteBatch(batchNo, batchName) {
+            if (!confirm(`确定要删除批次"${batchName}"吗？此操作不可撤销。`)) {
+                return;
+            }
+
+            const token = localStorage.getItem('token');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/batches/${batchNo}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200) {
+                    alert('✅ 删除成功');
+                    loadBatches();
+                } else {
+                    alert('❌ 删除失败：' + (data.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('Delete batch error:', error);
+                alert('❌ 网络错误：' + error.message);
+            }
+        }
+
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const createModal = document.getElementById('createModal');
+            const viewModal = document.getElementById('viewModal');
+            const editModal = document.getElementById('editModal');
+            
+            if (event.target === createModal) {
+                closeCreateModal();
+            }
+            if (event.target === viewModal) {
+                closeViewModal();
+            }
+            if (event.target === editModal) {
+                closeEditModal();
+            }
+        }
+    </script>
+</body>
+</html>

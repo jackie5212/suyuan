@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>产品溯源系统 - 溯源节点管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 0 30px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .navbar-brand {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .navbar-user {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .btn-back {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-back:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .page-header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .page-title {
+            font-size: 24px;
+            color: #333;
+        }
+
+        .btn-add {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: transform 0.2s;
+        }
+
+        .btn-add:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .filter-bar {
+            background: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .filter-bar select,
+        .filter-bar input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .node-list {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+
+        .node-item {
+            padding: 20px 30px;
+            border-bottom: 1px solid #eee;
+            transition: background 0.2s;
+        }
+
+        .node-item:last-child {
+            border-bottom: none;
+        }
+
+        .node-item:hover {
+            background: #f9f9f9;
+        }
+
+        .node-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .node-type-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .node-name {
+            font-size: 18px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .node-meta {
+            font-size: 13px;
+            color: #999;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .node-meta span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .node-description {
+            margin-top: 10px;
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .node-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-edit, .btn-delete {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .btn-edit {
+            background: #fff3e0;
+            color: #ef6c00;
+        }
+
+        .btn-edit:hover {
+            background: #ffe0b2;
+        }
+
+        .btn-delete {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .btn-delete:hover {
+            background: #ffcdd2;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        /* 模态框样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 600px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover,
+        .close:focus {
+            color: black;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <div class="navbar">
+        <div class="navbar-brand">📍 产品溯源系统</div>
+        <div class="navbar-user">
+            <button class="btn-back" onclick="window.location.href='/dashboard'">← 返回</button>
+            <span id="userName">加载中...</span>
+        </div>
+    </div>
+
+    <!-- 主容器 -->
+    <div class="container">
+        <!-- 页面标题 -->
+        <div class="page-header">
+            <h1 class="page-title">溯源节点管理</h1>
+            <button class="btn-add" onclick="showCreateModal()">+ 添加节点</button>
+        </div>
+
+        <!-- 筛选栏 -->
+        <div class="filter-bar">
+            <label>选择批次：</label>
+            <select id="batchFilter" onchange="loadNodes()">
+                <option value="">全部批次</option>
+            </select>
+        </div>
+
+        <!-- 节点列表 -->
+        <div class="node-list" id="nodeList">
+            <div class="empty-state">
+                <div class="empty-state-icon">📍</div>
+                <p>加载中...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 创建节点模态框 -->
+    <div id="createModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeCreateModal()">&times;</span>
+            <h2>添加溯源节点</h2>
+            <form id="createForm">
+                <div class="form-group">
+                    <label for="batchId">所属批次 *</label>
+                    <select id="batchId" required>
+                        <option value="">请选择批次</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="nodeType">节点类型 *</label>
+                    <select id="nodeType" required>
+                        <option value="">请选择类型</option>
+                        <option value="production">生产</option>
+                        <option value="processing">加工</option>
+                        <option value="storage">仓储</option>
+                        <option value="logistics">物流</option>
+                        <option value="sales">销售</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="nodeName">节点名称 *</label>
+                    <input type="text" id="nodeName" placeholder="例如：生产车间A" required>
+                </div>
+                <div class="form-group">
+                    <label for="operator">操作人员</label>
+                    <input type="text" id="operator" placeholder="例如：张三">
+                </div>
+                <div class="form-group">
+                    <label for="location">地点</label>
+                    <input type="text" id="location" placeholder="例如：北京市朝阳区">
+                </div>
+                <div class="form-group">
+                    <label for="description">描述</label>
+                    <textarea id="description" placeholder="详细描述该节点的信息..."></textarea>
+                </div>
+                <button type="submit" class="btn-submit">添加节点</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 编辑节点模态框 -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeEditModal()">&times;</span>
+            <h2>编辑溯源节点</h2>
+            <form id="editForm">
+                <div class="form-group">
+                    <label for="editNodeType">节点类型 *</label>
+                    <select id="editNodeType" required>
+                        <option value="production">生产</option>
+                        <option value="processing">加工</option>
+                        <option value="storage">仓储</option>
+                        <option value="logistics">物流</option>
+                        <option value="sales">销售</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="editNodeName">节点名称 *</label>
+                    <input type="text" id="editNodeName" required>
+                </div>
+                <div class="form-group">
+                    <label for="editOperator">操作人员</label>
+                    <input type="text" id="editOperator">
+                </div>
+                <div class="form-group">
+                    <label for="editLocation">地点</label>
+                    <input type="text" id="editLocation">
+                </div>
+                <div class="form-group">
+                    <label for="editDescription">描述</label>
+                    <textarea id="editDescription"></textarea>
+                </div>
+                <button type="submit" class="btn-submit">更新节点</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = '/api/v1';
+        let batches = [];
+        let nodes = [];
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUserInfo();
+            loadBatches();
+            loadNodes();
+            
+            // 绑定表单提交事件
+            document.getElementById('createForm').addEventListener('submit', createNode);
+            document.getElementById('editForm').addEventListener('submit', updateNode);
+        });
+
+        // 加载用户信息
+        function loadUserInfo() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login';
+                return;
+            }
+
+            fetch(`${API_BASE_URL}/auth/profile`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    document.getElementById('userName').textContent = data.data.nickname;
+                }
+            })
+            .catch(err => {
+                console.error('Load user info error:', err);
+            });
+        }
+
+        // 加载批次列表
+        async function loadBatches() {
+            const token = localStorage.getItem('token');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/batches?page=1&page_size=100`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200) {
+                    batches = data.data.list || [];
+                    populateBatchSelect();
+                }
+            } catch (error) {
+                console.error('Load batches error:', error);
+            }
+        }
+
+        // 填充批次下拉框
+        function populateBatchSelect() {
+            const filterSelect = document.getElementById('batchFilter');
+            const createSelect = document.getElementById('batchId');
+            
+            // 清空现有选项（保留第一个默认选项）
+            filterSelect.innerHTML = '<option value="">全部批次</option>';
+            createSelect.innerHTML = '<option value="">请选择批次</option>';
+            
+            batches.forEach(batch => {
+                // 添加到筛选器
+                const option1 = document.createElement('option');
+                option1.value = batch.batch_no;
+                option1.textContent = `${batch.batch_no} (${batch.product ? batch.product.name : '未知'})`;
+                filterSelect.appendChild(option1);
+                
+                // 添加到创建表单
+                const option2 = document.createElement('option');
+                option2.value = batch.id;
+                option2.textContent = `${batch.batch_no} (${batch.product ? batch.product.name : '未知'})`;
+                createSelect.appendChild(option2);
+            });
+        }
+
+        // 加载节点列表
+        async function loadNodes() {
+            const token = localStorage.getItem('token');
+            const batchNo = document.getElementById('batchFilter').value;
+            
+            try {
+                const url = batchNo 
+                    ? `${API_BASE_URL}/traces/batch/${batchNo}`
+                    : `${API_BASE_URL}/traces/batch/all`;
+                
+                const response = await fetch(url, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200) {
+                    nodes = data.data || [];
+                    renderNodes(nodes);
+                } else {
+                    // 如果没有数据或错误，显示空状态
+                    nodes = [];
+                    renderNodes([]);
+                }
+            } catch (error) {
+                console.error('Load nodes error:', error);
+                nodes = [];
+                renderNodes([]);
+            }
+        }
+
+        // 渲染节点列表
+        function renderNodes(nodes) {
+            const listEl = document.getElementById('nodeList');
+
+            if (nodes.length === 0) {
+                listEl.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📍</div>
+                        <p>暂无溯源节点，点击右上角添加</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const typeNames = {
+                'production': '生产',
+                'processing': '加工',
+                'storage': '仓储',
+                'logistics': '物流',
+                'sales': '销售'
+            };
+
+            listEl.innerHTML = nodes.map(node => `
+                <div class="node-item">
+                    <div class="node-header">
+                        <div>
+                            <span class="node-type-badge">${typeNames[node.node_type] || node.node_type}</span>
+                            <span class="node-name" style="margin-left: 10px;">${node.node_name}</span>
+                        </div>
+                        <div class="node-actions">
+                            <button class="btn-edit" onclick="editNode(${node.id})">编辑</button>
+                            <button class="btn-delete" onclick="deleteNode(${node.id})">删除</button>
+                        </div>
+                    </div>
+                    <div class="node-meta">
+                        ${node.operator ? `<span>👤 ${node.operator}</span>` : ''}
+                        ${node.location ? `<span>📍 ${node.location}</span>` : ''}
+                        <span>🕒 ${new Date(node.created_at).toLocaleString('zh-CN')}</span>
+                    </div>
+                    ${node.description ? `<div class="node-description">${node.description}</div>` : ''}
+                </div>
+            `).join('');
+        }
+
+        // 显示创建节点模态框
+        function showCreateModal() {
+            if (batches.length === 0) {
+                alert('请先创建产品批次');
+                return;
+            }
+            document.getElementById('createModal').style.display = 'block';
+        }
+
+        // 关闭创建节点模态框
+        function closeCreateModal() {
+            document.getElementById('createModal').style.display = 'none';
+            document.getElementById('createForm').reset();
+        }
+
+        // 创建节点
+        async function createNode(event) {
+            event.preventDefault();
+            
+            const token = localStorage.getItem('token');
+            const batchId = document.getElementById('batchId').value;
+            const nodeType = document.getElementById('nodeType').value;
+            const nodeName = document.getElementById('nodeName').value;
+            const operator = document.getElementById('operator').value;
+            const location = document.getElementById('location').value;
+            const description = document.getElementById('description').value;
+
+            if (!batchId || !nodeType || !nodeName) {
+                alert('请填写必填项');
+                return;
+            }
+
+            const nodeData = {
+                batch_id: parseInt(batchId),
+                node_type: nodeType,
+                node_name: nodeName,
+                operator: operator,
+                location: location,
+                description: description
+            };
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/traces`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(nodeData)
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200) {
+                    alert('✅ 节点添加成功');
+                    closeCreateModal();
+                    loadNodes();
+                } else {
+                    alert('❌ 添加失败：' + (data.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('Create node error:', error);
+                alert('❌ 网络错误：' + error.message);
+            }
+        }
+
+        // 编辑节点
+        async function editNode(id) {
+            const node = nodes.find(n => n.id === id);
+            if (!node) {
+                alert('节点不存在');
+                return;
+            }
+
+            document.getElementById('editNodeType').value = node.node_type;
+            document.getElementById('editNodeName').value = node.node_name;
+            document.getElementById('editOperator').value = node.operator || '';
+            document.getElementById('editLocation').value = node.location || '';
+            document.getElementById('editDescription').value = node.description || '';
+            
+            // 保存当前节点ID用于更新
+            document.getElementById('editForm').dataset.nodeId = id;
+            
+            document.getElementById('editModal').style.display = 'block';
+        }
+
+        // 更新节点
+        async function updateNode(event) {
+            event.preventDefault();
+            
+            const token = localStorage.getItem('token');
+            const nodeId = document.getElementById('editForm').dataset.nodeId;
+            const nodeType = document.getElementById('editNodeType').value;
+            const nodeName = document.getElementById('editNodeName').value;
+            const operator = document.getElementById('editOperator').value;
+            const location = document.getElementById('editLocation').value;
+            const description = document.getElementById('editDescription').value;
+
+            if (!nodeType || !nodeName) {
+                alert('请填写必填项');
+                return;
+            }
+
+            const nodeData = {
+                node_type: nodeType,
+                node_name: nodeName,
+                operator: operator,
+                location: location,
+                description: description
+            };
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/traces/${nodeId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(nodeData)
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200) {
+                    alert('✅ 节点更新成功');
+                    closeEditModal();
+                    loadNodes();
+                } else {
+                    alert('❌ 更新失败：' + (data.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('Update node error:', error);
+                alert('❌ 网络错误：' + error.message);
+            }
+        }
+
+        // 关闭编辑节点模态框
+        function closeEditModal() {
+            document.getElementById('editModal').style.display = 'none';
+            document.getElementById('editForm').reset();
+        }
+
+        // 删除节点
+        async function deleteNode(id) {
+            if (!confirm('确定要删除这个溯源节点吗？此操作不可撤销。')) {
+                return;
+            }
+
+            const token = localStorage.getItem('token');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/traces/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200) {
+                    alert('✅ 删除成功');
+                    loadNodes();
+                } else {
+                    alert('❌ 删除失败：' + (data.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('Delete node error:', error);
+                alert('❌ 网络错误：' + error.message);
+            }
+        }
+
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const createModal = document.getElementById('createModal');
+            const editModal = document.getElementById('editModal');
+            
+            if (event.target === createModal) {
+                closeCreateModal();
+            }
+            if (event.target === editModal) {
+                closeEditModal();
+            }
+        }
+    </script>
+</body>
+</html>

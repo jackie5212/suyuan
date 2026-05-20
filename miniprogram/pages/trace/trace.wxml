@@ -1,0 +1,60 @@
+<!--pages/trace/trace.wxml-->
+<view class="trace-container">
+  <view wx:if="{{loading}}" class="loading">
+    <text>加载中...</text>
+  </view>
+
+  <view wx:else class="content">
+    <!-- 产品信息 -->
+    <view class="card product-info">
+      <image class="product-image" src="{{batchInfo.product.images ? batchInfo.product.images.split(',')[0] : '/images/default-product.png'}}" mode="aspectFill"></image>
+      <view class="product-detail">
+        <text class="product-name">{{batchInfo.product.name}}</text>
+        <text class="product-spec">规格: {{batchInfo.product.spec || '无'}}</text>
+        <text class="batch-no">批次号: {{batchInfo.batch_no}}</text>
+        <text class="produce-date">生产日期: {{formatDate(batchInfo.produce_date)}}</text>
+      </view>
+    </view>
+
+    <!-- 溯源时间轴 -->
+    <view class="card timeline-card">
+      <text class="section-title">溯源流程</text>
+      <view class="timeline">
+        <view wx:for="{{nodes}}" wx:key="id" class="timeline-item">
+          <view class="timeline-dot"></view>
+          <view class="timeline-content">
+            <view class="timeline-header">
+              <text class="node-type">{{getNodeTypeText(item.node_type)}}</text>
+              <text class="node-time">{{formatDate(item.created_at)}}</text>
+            </view>
+            <text class="node-name">{{item.node_name}}</text>
+            <text wx:if="{{item.operator}}" class="node-operator">操作人: {{item.operator}}</text>
+            <text wx:if="{{item.location}}" class="node-location">📍 {{item.location}}</text>
+            <text wx:if="{{item.description}}" class="node-desc">{{item.description}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 检测报告 -->
+    <view wx:if="{{reports.length > 0}}" class="card reports-card">
+      <text class="section-title">检测报告</text>
+      <view wx:for="{{reports}}" wx:key="id" class="report-item">
+        <view class="report-header">
+          <text class="report-no">报告编号: {{item.report_no}}</text>
+          <text class="report-result {{item.result === '合格' ? 'pass' : 'fail'}}">{{item.result}}</text>
+        </view>
+        <text class="report-org">检测机构: {{item.testing_org}}</text>
+        <text class="report-date">检测日期: {{formatDate(item.issued_date)}}</text>
+      </view>
+    </view>
+
+    <!-- 企业信息 -->
+    <view class="card enterprise-card">
+      <text class="section-title">生产企业</text>
+      <text class="enterprise-name">{{batchInfo.product.enterprise.name}}</text>
+      <text class="enterprise-address">地址: {{batchInfo.product.enterprise.address}}</text>
+      <text class="enterprise-contact">联系人: {{batchInfo.product.enterprise.contact}}</text>
+    </view>
+  </view>
+</view>

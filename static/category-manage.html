@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>产品溯源系统 - 分类管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        /* 顶部导航栏 */
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 0 30px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .navbar-brand {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .navbar-user {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .btn-back {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-back:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* 主容器 */
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        /* 页面标题 */
+        .page-header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .page-title {
+            font-size: 24px;
+            color: #333;
+        }
+
+        .btn-add {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: transform 0.2s;
+        }
+
+        .btn-add:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        /* 分类列表 */
+        .category-list {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+
+        .category-item {
+            padding: 20px 30px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .category-item:last-child {
+            border-bottom: none;
+        }
+
+        .category-item:hover {
+            background: #f9f9f9;
+        }
+
+        .category-info {
+            flex: 1;
+        }
+
+        .category-name {
+            font-size: 16px;
+            color: #333;
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .category-meta {
+            font-size: 13px;
+            color: #999;
+        }
+
+        .category-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-edit, .btn-delete {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .btn-edit {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .btn-edit:hover {
+            background: #bbdefb;
+        }
+
+        .btn-delete {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .btn-delete:hover {
+            background: #ffcdd2;
+        }
+
+        /* 模态框 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-header {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 30px;
+        }
+
+        .btn-cancel {
+            background: #f5f5f5;
+            color: #666;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .btn-cancel:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <div class="navbar">
+        <div class="navbar-brand">📦 产品溯源系统</div>
+        <div class="navbar-user">
+            <button class="btn-back" onclick="window.location.href='/dashboard'">← 返回</button>
+            <span id="userName">加载中...</span>
+        </div>
+    </div>
+
+    <!-- 主容器 -->
+    <div class="container">
+        <!-- 页面标题 -->
+        <div class="page-header">
+            <h1 class="page-title">产品分类管理</h1>
+            <button class="btn-add" onclick="showAddModal()">+ 添加分类</button>
+        </div>
+
+        <!-- 分类列表 -->
+        <div class="category-list" id="categoryList">
+            <div class="empty-state">
+                <div class="empty-state-icon">📋</div>
+                <p>加载中...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加/编辑模态框 -->
+    <div id="categoryModal" class="modal">
+        <div class="modal-content">
+            <h2 class="modal-header" id="modalTitle">添加分类</h2>
+            <form id="categoryForm">
+                <input type="hidden" id="categoryId">
+                
+                <div class="form-group">
+                    <label for="categoryName">分类名称 *</label>
+                    <input type="text" id="categoryName" required maxlength="64" placeholder="请输入分类名称">
+                </div>
+
+                <div class="form-group">
+                    <label for="parentCategory">父级分类</label>
+                    <select id="parentCategory">
+                        <option value="0">无（顶级分类）</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="sortOrder">排序</label>
+                    <input type="number" id="sortOrder" value="0" min="0" placeholder="数字越小越靠前">
+                </div>
+
+                <div class="form-group">
+                    <label>自定义字段配置</label>
+                    <div id="configFieldsContainer" style="margin-bottom: 10px;">
+                        <!-- 动态添加的字段配置将显示在这里 -->
+                    </div>
+                    <button type="button" class="btn-add-field" onclick="addConfigField()" style="background: #4caf50; color: white; border: none; padding: 8px 16px; border-radius: 5px; cursor: pointer; font-size: 13px;">
+                        + 添加字段
+                    </button>
+                    <p style="font-size: 12px; color: #999; margin-top: 5px;">这些字段将在创建产品时显示，用于收集额外信息</p>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel" onclick="closeModal()">取消</button>
+                    <button type="submit" class="btn-submit">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = '/api/v1';
+        let categories = [];
+        let editingId = null;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUserInfo();
+            loadCategories();
+        });
+
+        // 加载用户信息
+        function loadUserInfo() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login';
+                return;
+            }
+
+            fetch(`${API_BASE_URL}/auth/profile`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    document.getElementById('userName').textContent = data.data.nickname;
+                }
+            })
+            .catch(err => {
+                console.error('Load user info error:', err);
+            });
+        }
+
+        // 加载分类列表
+        async function loadCategories() {
+            const token = localStorage.getItem('token');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/categories`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200) {
+                    categories = data.data || [];
+                    renderCategories();
+                    updateParentSelect();
+                } else {
+                    alert('❌ 加载失败：' + (data.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('Load categories error:', error);
+                alert('❌ 网络错误：' + error.message);
+            }
+        }
+
+        // 渲染分类列表
+        function renderCategories() {
+            const listEl = document.getElementById('categoryList');
+
+            if (categories.length === 0) {
+                listEl.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <p>暂无分类，点击右上角添加</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = categories.map(cat => `
+                <div class="category-item">
+                    <div class="category-info">
+                        <div class="category-name">${cat.name}</div>
+                        <div class="category-meta">
+                            排序: ${cat.sort_order} | 
+                            创建时间: ${new Date(cat.created_at).toLocaleString('zh-CN')}
+                        </div>
+                    </div>
+                    <div class="category-actions">
+                        <button class="btn-edit" onclick="editCategory(${cat.id})">编辑</button>
+                        <button class="btn-delete" onclick="deleteCategory(${cat.id}, '${cat.name}')">删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 更新父级分类选择框
+        function updateParentSelect() {
+            const select = document.getElementById('parentCategory');
+            select.innerHTML = '<option value="0">无（顶级分类）</option>';
+            
+            categories.forEach(cat => {
+                if (cat.id !== editingId) { // 不能选择自己作为父级
+                    select.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
+                }
+            });
+        }
+
+        // 显示添加模态框
+        function showAddModal() {
+            editingId = null;
+            document.getElementById('modalTitle').textContent = '添加分类';
+            document.getElementById('categoryForm').reset();
+            document.getElementById('categoryId').value = '';
+            document.getElementById('configFieldsContainer').innerHTML = ''; // 清空自定义字段
+            updateParentSelect();
+            document.getElementById('categoryModal').style.display = 'block';
+        }
+
+        // 编辑分类
+        function editCategory(id) {
+            const category = categories.find(c => c.id === id);
+            if (!category) return;
+
+            editingId = id;
+            document.getElementById('modalTitle').textContent = '编辑分类';
+            document.getElementById('categoryId').value = id;
+            document.getElementById('categoryName').value = category.name;
+            document.getElementById('parentCategory').value = category.parent_id || 0;
+            document.getElementById('sortOrder').value = category.sort_order || 0;
+            
+            // 加载自定义字段配置
+            setConfigFieldsData(category.config_fields || '[]');
+            
+            updateParentSelect();
+            document.getElementById('categoryModal').style.display = 'block';
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            document.getElementById('categoryModal').style.display = 'none';
+            editingId = null;
+        }
+
+        // 添加配置字段
+        function addConfigField(fieldName = '', fieldType = 'text', isRequired = false) {
+            const container = document.getElementById('configFieldsContainer');
+            const fieldId = 'field_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            
+            const fieldDiv = document.createElement('div');
+            fieldDiv.className = 'config-field-item';
+            fieldDiv.id = fieldId;
+            fieldDiv.style.cssText = 'background: #f5f5f5; padding: 10px; border-radius: 5px; margin-bottom: 10px; border: 1px solid #e0e0e0;';
+            
+            fieldDiv.innerHTML = `
+                <div style="display: flex; gap: 10px; margin-bottom: 8px;">
+                    <input type="text" placeholder="字段名称" class="field-name" value="${fieldName}" 
+                        style="flex: 2; padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px;" required>
+                    <select class="field-type" style="flex: 1; padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px;">
+                        <option value="text" ${fieldType === 'text' ? 'selected' : ''}>文本</option>
+                        <option value="number" ${fieldType === 'number' ? 'selected' : ''}>数字</option>
+                        <option value="date" ${fieldType === 'date' ? 'selected' : ''}>日期</option>
+                        <option value="textarea" ${fieldType === 'textarea' ? 'selected' : ''}>多行文本</option>
+                        <option value="select" ${fieldType === 'select' ? 'selected' : ''}>下拉选择</option>
+                    </select>
+                    <button type="button" onclick="removeConfigField('${fieldId}')" 
+                        style="background: #f44336; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px;">删除</button>
+                </div>
+                <div style="display: flex; align-items: center; gap: 15px; font-size: 12px; color: #666;">
+                    <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                        <input type="checkbox" class="field-required" ${isRequired ? 'checked' : ''}>
+                        <span>必填</span>
+                    </label>
+                    <input type="text" placeholder="选项（逗号分隔，仅下拉选择需要）" class="field-options" 
+                        style="flex: 1; padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px;"
+                        ${fieldType !== 'select' ? 'disabled' : ''}>
+                </div>
+            `;
+            
+            // 监听类型变化，启用/禁用选项输入
+            const typeSelect = fieldDiv.querySelector('.field-type');
+            const optionsInput = fieldDiv.querySelector('.field-options');
+            typeSelect.addEventListener('change', function() {
+                optionsInput.disabled = this.value !== 'select';
+            });
+            
+            container.appendChild(fieldDiv);
+        }
+
+        // 删除配置字段
+        function removeConfigField(fieldId) {
+            const fieldElement = document.getElementById(fieldId);
+            if (fieldElement) {
+                fieldElement.remove();
+            }
+        }
+
+        // 获取配置字段数据
+        function getConfigFieldsData() {
+            const fields = [];
+            const fieldItems = document.querySelectorAll('.config-field-item');
+            
+            fieldItems.forEach(item => {
+                const name = item.querySelector('.field-name').value.trim();
+                const type = item.querySelector('.field-type').value;
+                const required = item.querySelector('.field-required').checked;
+                const options = item.querySelector('.field-options').value.trim();
+                
+                if (name) {
+                    const field = {
+                        name: name,
+                        type: type,
+                        required: required
+                    };
+                    
+                    if (type === 'select' && options) {
+                        field.options = options.split(',').map(opt => opt.trim()).filter(opt => opt);
+                    }
+                    
+                    fields.push(field);
+                }
+            });
+            
+            return fields;
+        }
+
+        // 设置配置字段数据
+        function setConfigFieldsData(configFields) {
+            // 清空现有字段
+            document.getElementById('configFieldsContainer').innerHTML = '';
+            
+            // 添加保存的字段
+            if (configFields && configFields.length > 0) {
+                try {
+                    const fields = typeof configFields === 'string' ? JSON.parse(configFields) : configFields;
+                    fields.forEach(field => {
+                        addConfigField(field.name, field.type, field.required);
+                        // 设置选项
+                        if (field.type === 'select' && field.options) {
+                            const lastField = document.querySelector('.config-field-item:last-child');
+                            if (lastField) {
+                                lastField.querySelector('.field-options').value = field.options.join(', ');
+                            }
+                        }
+                    });
+                } catch (e) {
+                    console.error('Parse config fields error:', e);
+                }
+            }
+        }
+
+        // 表单提交
+        document.getElementById('categoryForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const token = localStorage.getItem('token');
+            const name = document.getElementById('categoryName').value.trim();
+            const parentId = parseInt(document.getElementById('parentCategory').value);
+            const sortOrder = parseInt(document.getElementById('sortOrder').value);
+            const configFields = getConfigFieldsData(); // 获取自定义字段配置
+
+            if (!name) {
+                alert('请输入分类名称');
+                return;
+            }
+
+            try {
+                let url, method;
+                if (editingId) {
+                    url = `${API_BASE_URL}/categories/${editingId}`;
+                    method = 'PUT';
+                } else {
+                    url = `${API_BASE_URL}/categories`;
+                    method = 'POST';
+                }
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        parent_id: parentId,
+                        sort_order: sortOrder,
+                        config_fields: JSON.stringify(configFields) // 将配置字段转为JSON字符串
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200) {
+                    alert(editingId ? '✅ 更新成功' : '✅ 添加成功');
+                    closeModal();
+                    loadCategories();
+                } else {
+                    alert('❌ 操作失败：' + (data.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('Save category error:', error);
+                alert('❌ 网络错误：' + error.message);
+            }
+        });
+
+        // 删除分类
+        async function deleteCategory(id, name) {
+            if (!confirm(`确定要删除分类"${name}"吗？`)) {
+                return;
+            }
+
+            const token = localStorage.getItem('token');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/categories/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200) {
+                    alert('✅ 删除成功');
+                    loadCategories();
+                } else {
+                    alert('❌ 删除失败：' + (data.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('Delete category error:', error);
+                alert('❌ 网络错误：' + error.message);
+            }
+        }
+
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const modal = document.getElementById('categoryModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>

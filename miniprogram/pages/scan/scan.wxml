@@ -1,0 +1,14 @@
+<!--pages/scan/scan.wxml-->
+<view class="scan-container">
+  <view class="scan-tip">
+    <text class="tip-text">将二维码放入框内，即可自动扫描</text>
+  </view>
+
+  <view class="manual-btn" bindtap="manualInput">
+    <text>手动输入批次号</text>
+  </view>
+
+  <view wx:if="{{loading}}" class="loading">
+    <text>查询中...</text>
+  </view>
+</view>

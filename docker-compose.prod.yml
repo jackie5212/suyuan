@@ -1,0 +1,94 @@
+version: '3.8'
+
+services:
+  # MySQL数据库服务
+  mysql:
+    image: mysql:8.0
+    container_name: suyuan-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: Suyuan@2026
+      MYSQL_DATABASE: suyuan
+      MYSQL_CHARSET: utf8mb4
+      MYSQL_COLLATION: utf8mb4_unicode_ci
+    ports:
+      - "127.0.0.1:3306:3306"  # 仅本地访问,不暴露到外网
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./scripts/init_db.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./mysql/conf.d:/etc/mysql/conf.d  # 自定义配置
+    command: 
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --max_connections=200
+    networks:
+      - suyuan-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Go API服务
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: suyuan-api
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      - GIN_MODE=release
+    volumes:
+      - ./uploads:/root/uploads
+      - ./logs:/root/logs
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - suyuan-network
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/api/v1/auth/profile"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+  # Nginx反向代理(可选,用于HTTPS)
+  nginx:
+    image: nginx:alpine
+    container_name: suyuan-nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./nginx/ssl:/etc/nginx/ssl
+      - ./uploads:/usr/share/nginx/html/uploads
+    depends_on:
+      - api
+    networks:
+      - suyuan-network
+    profiles:
+      - production  # 仅在需要HTTPS时启用
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  suyuan-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

@@ -1,0 +1,7 @@
+{
+  "desc": "关于sitemap.json文件的说明",
+  "rules": [{
+    "action": "allow",
+    "page": "*"
+  }]
+}

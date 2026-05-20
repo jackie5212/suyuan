@@ -1,0 +1,55 @@
+{
+  "pages": [
+    "pages/consumer/home",
+    "pages/consumer/scan",
+    "pages/consumer/product-detail",
+    "pages/consumer/profile",
+    "pages/node/dashboard",
+    "pages/node/batch-manage",
+    "pages/node/trace-manage",
+    "pages/node/quality-manage",
+    "pages/node/statistics",
+    "pages/node/enterprise",
+    "pages/login/login",
+    "pages/index/index",
+    "pages/scan/scan",
+    "pages/trace/trace",
+    "pages/enterprise/enterprise",
+    "pages/product/product",
+    "pages/stats/stats"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#fff",
+    "navigationBarTitleText": "产品溯源系统",
+    "navigationBarTextStyle": "black"
+  },
+  "tabBar": {
+    "color": "#7A7E83",
+    "selectedColor": "#667eea",
+    "borderStyle": "black",
+    "backgroundColor": "#ffffff",
+    "list": [
+      {
+        "pagePath": "pages/consumer/home",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/consumer/scan",
+        "text": "扫码"
+      },
+      {
+        "pagePath": "pages/consumer/profile",
+        "text": "我的"
+      }
+    ]
+  },
+  "permission": {
+    "scope.userLocation": {
+      "desc": "你的位置信息将用于记录扫码地点"
+    }
+  },
+  "requiredPrivateInfos": ["getLocation"],
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

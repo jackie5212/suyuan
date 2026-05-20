@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>产品节点信息 - 产品溯源系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', Arial, sans-serif; background: #f5f7fa; min-height: 100vh; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 30px; }
+        .header h1 { color: #667eea; font-size: 24px; margin-bottom: 10px; }
+        .product-info { background: #f9f9f9; padding: 15px; border-radius: 5px; margin-top: 10px; }
+        .card { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; border-left: 4px solid #667eea; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #f0f0f0; }
+        .card-title { font-size: 20px; color: #333; font-weight: 600; }
+        .btn { padding: 8px 16px; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; transition: all 0.3s; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .data-row { margin-bottom: 15px; padding: 10px; background: #f9f9f9; border-radius: 5px; }
+        .data-label { font-weight: 600; color: #666; margin-bottom: 5px; font-size: 13px; }
+        .data-value { color: #333; font-size: 14px; line-height: 1.6; }
+        .empty-state { text-align: center; padding: 40px; color: #999; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; }
+        .modal-content { background: white; margin: 50px auto; padding: 30px; border-radius: 10px; max-width: 700px; max-height: 80vh; overflow-y: auto; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; color: #333; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; }
+        .form-group textarea { min-height: 100px; resize: vertical; }
+        .alert { padding: 15px; border-radius: 5px; margin-bottom: 20px; display: none; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .timestamp { font-size: 12px; color: #999; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="alertSuccess" class="alert alert-success"></div>
+        <div id="alertError" class="alert alert-error"></div>
+
+        <div class="header">
+            <h1>📋 产品节点信息</h1>
+            <div class="product-info" id="productInfo">
+                加载中...
+            </div>
+        </div>
+
+        <div id="nodesContainer">
+            <!-- 节点卡片将动态生成 -->
+        </div>
+    </div>
+
+    <!-- 填写节点信息模态框 -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <h2 id="modalTitle" style="margin-bottom: 20px; color: #667eea;">填写节点信息</h2>
+            <form id="nodeForm">
+                <input type="hidden" id="nodeId">
+                <input type="hidden" id="nodeTypeId">
+                <div id="dynamicFields"></div>
+                <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 30px;">
+                    <button type="button" class="btn" onclick="closeModal()" style="background: #e0e0e0;">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = '/api/v1';
+        const urlParams = new URLSearchParams(window.location.search);
+        const productId = urlParams.get('product_id');
+        let nodeTypes = [];
+        let productNodes = [];
+
+        window.onload = async function() {
+            if (!productId) {
+                showAlert('error', '缺少产品ID参数');
+                return;
+            }
+            await loadNodeTypes();
+            await loadProductNodes();
+        };
+
+        async function loadNodeTypes() {
+            const token = localStorage.getItem('token');
+            try {
+                const response = await fetch(`${API_BASE_URL}/node-types`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+                if (data.code === 200) {
+                    nodeTypes = data.data || [];
+                }
+            } catch (error) {
+                console.error('加载节点类型失败:', error);
+            }
+        }
+
+        async function loadProductNodes() {
+            const token = localStorage.getItem('token');
+            try {
+                // 先获取产品信息
+                const productResponse = await fetch(`${API_BASE_URL}/products/${productId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const productData = await productResponse.json();
+                
+                if (productData.code === 200) {
+                    const product = productData.data;
+                    document.getElementById('productInfo').innerHTML = `
+                        <strong>产品名称：</strong>${product.name}<br>
+                        <strong>产品规格：</strong>${product.spec || '-'}<br>
+                        <strong>产品分类：</strong>${product.category ? product.category.name : '-'}
+                    `;
+                }
+
+                // 获取产品节点
+                const nodesResponse = await fetch(`${API_BASE_URL}/product-nodes/product/${productId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const nodesData = await nodesResponse.json();
+                
+                if (nodesData.code === 200) {
+                    productNodes = nodesData.data || [];
+                    renderNodes();
+                }
+            } catch (error) {
+                console.error('加载失败:', error);
+                showAlert('error', '网络错误：' + error.message);
+            }
+        }
+
+        function renderNodes() {
+            const container = document.getElementById('nodesContainer');
+            
+            if (nodeTypes.length === 0) {
+                container.innerHTML = '<div class="empty-state">暂无可用的节点类型，请先在系统设置中配置</div>';
+                return;
+            }
+
+            container.innerHTML = nodeTypes.map(nodeType => {
+                const existingNode = productNodes.find(n => n.node_type_id === nodeType.id);
+                
+                return `
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">${nodeType.name}</div>
+                                <div style="font-size: 13px; color: #666; margin-top: 5px;">${nodeType.description || ''}</div>
+                            </div>
+                            <button class="btn btn-primary" onclick="showNodeForm(${nodeType.id}, ${existingNode ? existingNode.id : 'null'})">
+                                ${existingNode ? '编辑' : '填写'}
+                            </button>
+                        </div>
+                        
+                        ${existingNode ? renderNodeData(existingNode, nodeType) : '<div class="empty-state">暂无数据，请点击右上角按钮填写</div>'}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderNodeData(node, nodeType) {
+            let data = {};
+            try {
+                data = JSON.parse(node.node_data || '{}');
+            } catch (e) {
+                console.error('解析节点数据失败:', e);
+            }
+
+            let configFields = [];
+            try {
+                configFields = JSON.parse(nodeType.config_fields || '[]');
+            } catch (e) {
+                console.error('解析配置字段失败:', e);
+            }
+
+            const fieldsHtml = configFields.map(field => {
+                const value = data[field.name] || '-';
+                return `
+                    <div class="data-row">
+                        <div class="data-label">${field.name}${field.required ? ' *' : ''}</div>
+                        <div class="data-value">${value}</div>
+                    </div>
+                `;
+            }).join('');
+
+            const date = new Date(node.created_at).toLocaleString('zh-CN');
+            
+            return `
+                ${fieldsHtml}
+                <div class="timestamp">最后更新：${date}</div>
+            `;
+        }
+
+        function showNodeForm(nodeTypeId, nodeId = null) {
+            const nodeType = nodeTypes.find(nt => nt.id === nodeTypeId);
+            if (!nodeType) return;
+
+            document.getElementById('modalTitle').textContent = `${nodeType.name} - ${nodeId ? '编辑' : '填写'}`;
+            document.getElementById('nodeId').value = nodeId || '';
+            document.getElementById('nodeTypeId').value = nodeTypeId;
+
+            // 生成动态表单
+            const container = document.getElementById('dynamicFields');
+            container.innerHTML = '';
+
+            let configFields = [];
+            try {
+                configFields = JSON.parse(nodeType.config_fields || '[]');
+            } catch (e) {
+                console.error('解析配置字段失败:', e);
+            }
+
+            // 如果有现有数据，加载它
+            let existingData = {};
+            if (nodeId) {
+                const existingNode = productNodes.find(n => n.id === nodeId);
+                if (existingNode) {
+                    try {
+                        existingData = JSON.parse(existingNode.node_data || '{}');
+                    } catch (e) {}
+                }
+            }
+
+            configFields.forEach(field => {
+                const value = existingData[field.name] || '';
+                const required = field.required ? 'required' : '';
+                
+                let inputHtml = '';
+                if (field.type === 'textarea') {
+                    inputHtml = `<textarea name="${field.name}" ${required} placeholder="请输入${field.name}">${value}</textarea>`;
+                } else if (field.type === 'select') {
+                    const options = (field.options || []).map(opt => 
+                        `<option value="${opt}" ${value === opt ? 'selected' : ''}>${opt}</option>`
+                    ).join('');
+                    inputHtml = `<select name="${field.name}" ${required}><option value="">请选择</option>${options}</select>`;
+                } else {
+                    inputHtml = `<input type="${field.type}" name="${field.name}" value="${value}" ${required} placeholder="请输入${field.name}">`;
+                }
+
+                container.innerHTML += `
+                    <div class="form-group">
+                        <label>${field.name}${field.required ? ' *' : ''}</label>
+                        ${inputHtml}
+                    </div>
+                `;
+            });
+
+            document.getElementById('modal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        document.getElementById('nodeForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const token = localStorage.getItem('token');
+            const nodeId = document.getElementById('nodeId').value;
+            const nodeTypeId = parseInt(document.getElementById('nodeTypeId').value);
+            
+            // 收集表单数据
+            const formData = new FormData(e.target);
+            const nodeData = {};
+            formData.forEach((value, key) => {
+                if (key !== 'nodeId' && key !== 'nodeTypeId') {
+                    nodeData[key] = value;
+                }
+            });
+
+            const data = {
+                product_id: parseInt(productId),
+                node_type_id: nodeTypeId,
+                node_data: JSON.stringify(nodeData)
+            };
+
+            try {
+                let response;
+                if (nodeId) {
+                    response = await fetch(`${API_BASE_URL}/product-nodes/${nodeId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ node_data: JSON.stringify(nodeData) })
+                    });
+                } else {
+                    response = await fetch(`${API_BASE_URL}/product-nodes`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify(data)
+                    });
+                }
+
+                const result = await response.json();
+                if (result.code === 200) {
+                    showAlert('success', nodeId ? '更新成功' : '保存成功');
+                    closeModal();
+                    loadProductNodes();
+                } else {
+                    showAlert('error', '操作失败：' + result.message);
+                }
+            } catch (error) {
+                console.error('操作失败:', error);
+                showAlert('error', '网络错误：' + error.message);
+            }
+        });
+
+        function showAlert(type, message) {
+            const alertEl = type === 'success' ? document.getElementById('alertSuccess') : document.getElementById('alertError');
+            alertEl.textContent = message;
+            alertEl.style.display = 'block';
+            setTimeout(() => { alertEl.style.display = 'none'; }, 3000);
+        }
+
+        document.getElementById('modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统设置 - 产品溯源系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .settings-card {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .settings-card h2 {
+            color: #333;
+            font-size: 20px;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            color: #333;
+            font-weight: 500;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .form-group input[type="text"],
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .form-group input[type="text"]:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-group .hint {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .preview-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            border-radius: 8px;
+            color: white;
+            margin-top: 15px;
+        }
+
+        .preview-section h3 {
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .preview-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .btn-save {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 40px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: transform 0.2s;
+            margin-top: 20px;
+        }
+
+        .btn-save:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-save:active {
+            transform: translateY(0);
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 提示消息 -->
+        <div id="alertSuccess" class="alert alert-success"></div>
+        <div id="alertError" class="alert alert-error"></div>
+
+        <!-- 页面标题 -->
+        <div class="header">
+            <h1>⚙️ 系统设置</h1>
+            <p>自定义系统名称、版权信息等配置，所有页面的标题将自动更新</p>
+        </div>
+
+        <!-- 加载提示 -->
+        <div id="loading" class="loading">加载中...</div>
+
+        <!-- 基本设置 -->
+        <div id="basicSettings" class="settings-card" style="display: none;">
+            <h2>📋 基本设置</h2>
+            
+            <div class="form-group">
+                <label for="projectName">项目名称 *</label>
+                <input type="text" id="projectName" placeholder="例如：碰碰溯源系统">
+                <div class="hint">设置后，所有页面的标题和Logo区域都会显示此名称</div>
+                
+                <!-- 预览 -->
+                <div class="preview-section">
+                    <h3>预览效果：</h3>
+                    <div class="preview-title" id="previewTitle">碰碰溯源系统</div>
+                    <div style="font-size: 14px; opacity: 0.9;">← 这是侧边栏顶部显示的效果</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="copyright">版权信息</label>
+                <textarea id="copyright" placeholder="例如：© 2026 碰碰科技 版权所有"></textarea>
+                <div class="hint">显示在登录页面底部</div>
+            </div>
+
+            <button class="btn-save" onclick="saveSettings()">💾 保存设置</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://192.168.0.105:8080/api/v1';
+        let configs = {};
+
+        // 页面加载时获取配置
+        window.onload = async function() {
+            await loadConfigs();
+        };
+
+        // 加载系统配置
+        async function loadConfigs() {
+            const token = localStorage.getItem('token');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/configs`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200) {
+                    configs = data.data || {};
+                    
+                    // 填充表单
+                    document.getElementById('projectName').value = configs.project_name || '产品溯源系统';
+                    document.getElementById('copyright').value = configs.copyright || '© 2026 产品溯源系统';
+                    
+                    // 更新预览
+                    updatePreview();
+                    
+                    // 显示内容
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('basicSettings').style.display = 'block';
+                } else {
+                    showAlert('error', '加载配置失败：' + (data.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('加载配置失败:', error);
+                showAlert('error', '网络错误：' + error.message);
+            }
+        }
+
+        // 更新预览
+        function updatePreview() {
+            const projectName = document.getElementById('projectName').value.trim();
+            document.getElementById('previewTitle').textContent = projectName || '产品溯源系统';
+        }
+
+        // 监听输入变化，实时更新预览
+        document.getElementById('projectName').addEventListener('input', updatePreview);
+
+        // 保存设置
+        async function saveSettings() {
+            const token = localStorage.getItem('token');
+            const projectName = document.getElementById('projectName').value.trim();
+            const copyright = document.getElementById('copyright').value.trim();
+
+            if (!projectName) {
+                showAlert('error', '请输入项目名称');
+                return;
+            }
+
+            try {
+                // 保存项目名称
+                await updateConfig('project_name', projectName, token);
+                
+                // 保存版权信息
+                if (copyright) {
+                    await updateConfig('copyright', copyright, token);
+                }
+
+                showAlert('success', '✅ 设置保存成功！请刷新其他页面查看效果。');
+                
+                // 延迟刷新当前页面以应用新标题
+                setTimeout(() => {
+                    location.reload();
+                }, 1500);
+                
+            } catch (error) {
+                console.error('保存失败:', error);
+                showAlert('error', '保存失败：' + error.message);
+            }
+        }
+
+        // 更新单个配置
+        async function updateConfig(key, value, token) {
+            const response = await fetch(`${API_BASE_URL}/configs`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    key: key,
+                    value: value
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.code !== 200) {
+                throw new Error(data.message || '更新失败');
+            }
+
+            return data;
+        }
+
+        // 显示提示信息
+        function showAlert(type, message) {
+            const alertEl = type === 'success' ? 
+                document.getElementById('alertSuccess') : 
+                document.getElementById('alertError');
+            
+            alertEl.textContent = message;
+            alertEl.style.display = 'block';
+            
+            setTimeout(() => {
+                alertEl.style.display = 'none';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

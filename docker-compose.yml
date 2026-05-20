@@ -1,0 +1,42 @@
+version: '3'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: suyuan-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: "12345"
+      MYSQL_DATABASE: suyuan
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./scripts/init_db.sql:/docker-entrypoint-initdb.d/init.sql
+    command: --default-authentication-plugin=mysql_native_password
+    networks:
+      - suyuan-network
+
+  api:
+    build: .
+    container_name: suyuan-api
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mysql
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASSWORD: "12345"
+      DB_NAME: suyuan
+    volumes:
+      - ./uploads:/root/uploads
+    networks:
+      - suyuan-network
+
+volumes:
+  mysql_data:
+
+networks:
+  suyuan-network:
+    driver: bridge

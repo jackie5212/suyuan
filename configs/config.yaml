@@ -1,0 +1,25 @@
+server:
+  port: 8080
+  mode: debug
+
+database:
+  host: mysql
+  port: 3306
+  user: root
+  password: "12345"
+  dbname: suyuan
+  charset: utf8mb4
+  max_idle_conns: 10
+  max_open_conns: 100
+
+jwt:
+  secret: suyuan-secret-key-2026
+  expire: 7200
+
+wechat:
+  appid: your-appid
+  secret: your-secret
+
+upload:
+  path: ./uploads
+  max_size: 10485760

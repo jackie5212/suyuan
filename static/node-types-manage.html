@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>节点类型管理 - 产品溯源系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', Arial, sans-serif; background: #f5f7fa; min-height: 100vh; }
+        .container { max-width: 1200px; margin: 40px auto; padding: 0 20px; }
+        .header { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 30px; }
+        .header h1 { color: #667eea; font-size: 28px; margin-bottom: 10px; }
+        .header p { color: #666; font-size: 14px; }
+        .card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .btn { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; transition: all 0.3s; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
+        .btn-danger { background: #f44336; color: white; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e0e0e0; }
+        th { background: #f5f7fa; font-weight: 600; color: #333; }
+        tr:hover { background: #f9f9f9; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; }
+        .modal-content { background: white; margin: 50px auto; padding: 30px; border-radius: 10px; max-width: 800px; max-height: 80vh; overflow-y: auto; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; color: #333; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; }
+        .form-group textarea { min-height: 100px; resize: vertical; }
+        .alert { padding: 15px; border-radius: 5px; margin-bottom: 20px; display: none; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .config-field-item { background: #f5f5f5; padding: 15px; border-radius: 5px; margin-bottom: 10px; border: 1px solid #e0e0e0; }
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 3px; font-size: 12px; }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-danger { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="alertSuccess" class="alert alert-success"></div>
+        <div id="alertError" class="alert alert-error"></div>
+
+        <div class="header">
+            <h1>🔧 节点类型管理</h1>
+            <p>配置产品的节点类型（部门），每个节点类型可以定义自定义字段</p>
+        </div>
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="color: #333;">节点类型列表</h2>
+                <button class="btn btn-primary" onclick="showCreateModal()">+ 新增节点类型</button>
+            </div>
+
+            <table id="nodeTypesTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>名称</th>
+                        <th>代码</th>
+                        <th>描述</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr><td colspan="6" style="text-align: center;">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 创建/编辑模态框 -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <h2 id="modalTitle" style="margin-bottom: 20px; color: #667eea;">新增节点类型</h2>
+            <form id="nodeTypeForm">
+                <input type="hidden" id="nodeTypeId">
+                
+                <div class="form-group">
+                    <label>节点名称 *</label>
+                    <input type="text" id="name" required placeholder="例如：生产节点">
+                </div>
+
+                <div class="form-group">
+                    <label>节点代码 *</label>
+                    <input type="text" id="code" required placeholder="例如：production" pattern="[a-z_]+" title="只能使用小写字母和下划线">
+                    <small style="color: #999;">唯一标识，只能使用小写字母和下划线</small>
+                </div>
+
+                <div class="form-group">
+                    <label>描述</label>
+                    <textarea id="description" placeholder="节点类型的用途说明"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>排序</label>
+                    <input type="number" id="sortOrder" value="0" min="0">
+                </div>
+
+                <div class="form-group">
+                    <label>自定义字段配置</label>
+                    <div id="configFieldsContainer" style="margin-bottom: 10px;"></div>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="addConfigField()">+ 添加字段</button>
+                    <p style="font-size: 12px; color: #999; margin-top: 5px;">这些字段将在填写节点信息时显示</p>
+                </div>
+
+                <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 30px;">
+                    <button type="button" class="btn" onclick="closeModal()" style="background: #e0e0e0;">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = '/api/v1';
+        let nodeTypes = [];
+
+        window.onload = function() {
+            loadNodeTypes();
+        };
+
+        async function loadNodeTypes() {
+            const token = localStorage.getItem('token');
+            try {
+                const response = await fetch(`${API_BASE_URL}/node-types`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+                
+                if (data.code === 200) {
+                    nodeTypes = data.data || [];
+                    renderTable();
+                } else {
+                    showAlert('error', '加载失败：' + data.message);
+                }
+            } catch (error) {
+                console.error('加载失败:', error);
+                showAlert('error', '网络错误：' + error.message);
+            }
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            if (nodeTypes.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #999;">暂无数据</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = nodeTypes.map(nt => `
+                <tr>
+                    <td>${nt.id}</td>
+                    <td><strong>${nt.name}</strong></td>
+                    <td><code>${nt.code}</code></td>
+                    <td>${nt.description || '-'}</td>
+                    <td>
+                        <span class="badge ${nt.is_active ? 'badge-success' : 'badge-danger'}">
+                            ${nt.is_active ? '启用' : '禁用'}
+                        </span>
+                    </td>
+                    <td>
+                        <button class="btn btn-primary btn-sm" onclick="editNodeType(${nt.id})">编辑</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteNodeType(${nt.id})">删除</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function showCreateModal() {
+            document.getElementById('modalTitle').textContent = '新增节点类型';
+            document.getElementById('nodeTypeForm').reset();
+            document.getElementById('nodeTypeId').value = '';
+            document.getElementById('configFieldsContainer').innerHTML = '';
+            document.getElementById('modal').style.display = 'block';
+        }
+
+        function editNodeType(id) {
+            const nt = nodeTypes.find(n => n.id === id);
+            if (!nt) return;
+
+            document.getElementById('modalTitle').textContent = '编辑节点类型';
+            document.getElementById('nodeTypeId').value = nt.id;
+            document.getElementById('name').value = nt.name;
+            document.getElementById('code').value = nt.code;
+            document.getElementById('description').value = nt.description || '';
+            document.getElementById('sortOrder').value = nt.sort_order;
+
+            // 加载配置字段
+            const container = document.getElementById('configFieldsContainer');
+            container.innerHTML = '';
+            if (nt.config_fields) {
+                try {
+                    const fields = JSON.parse(nt.config_fields);
+                    fields.forEach(field => {
+                        addConfigField(field.name, field.type, field.required, field.options ? field.options.join(',') : '');
+                    });
+                } catch (e) {
+                    console.error('解析配置字段失败:', e);
+                }
+            }
+
+            document.getElementById('modal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        function addConfigField(fieldName = '', fieldType = 'text', isRequired = false, options = '') {
+            const container = document.getElementById('configFieldsContainer');
+            const fieldId = 'field_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            
+            const fieldDiv = document.createElement('div');
+            fieldDiv.className = 'config-field-item';
+            fieldDiv.id = fieldId;
+            
+            fieldDiv.innerHTML = `
+                <div style="display: flex; gap: 10px; margin-bottom: 8px;">
+                    <input type="text" placeholder="字段名称" class="field-name" value="${fieldName}" style="flex: 2; padding: 6px;" required>
+                    <select class="field-type" style="flex: 1; padding: 6px;">
+                        <option value="text" ${fieldType === 'text' ? 'selected' : ''}>文本</option>
+                        <option value="number" ${fieldType === 'number' ? 'selected' : ''}>数字</option>
+                        <option value="date" ${fieldType === 'date' ? 'selected' : ''}>日期</option>
+                        <option value="textarea" ${fieldType === 'textarea' ? 'selected' : ''}>多行文本</option>
+                        <option value="select" ${fieldType === 'select' ? 'selected' : ''}>下拉选择</option>
+                    </select>
+                    <button type="button" onclick="removeConfigField('${fieldId}')" style="background: #f44336; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;">删除</button>
+                </div>
+                <div style="display: flex; align-items: center; gap: 15px; font-size: 12px;">
+                    <label style="display: flex; align-items: center; gap: 5px;">
+                        <input type="checkbox" class="field-required" ${isRequired ? 'checked' : ''}> 必填
+                    </label>
+                    <input type="text" placeholder="选项（逗号分隔，仅下拉选择需要）" class="field-options" value="${options}" style="flex: 1; padding: 4px;" ${fieldType !== 'select' ? 'disabled' : ''}>
+                </div>
+            `;
+            
+            container.appendChild(fieldDiv);
+        }
+
+        function removeConfigField(fieldId) {
+            document.getElementById(fieldId).remove();
+        }
+
+        function getConfigFieldsData() {
+            const fields = [];
+            document.querySelectorAll('.config-field-item').forEach(item => {
+                const name = item.querySelector('.field-name').value.trim();
+                const type = item.querySelector('.field-type').value;
+                const required = item.querySelector('.field-required').checked;
+                const options = item.querySelector('.field-options').value.trim();
+                
+                if (name) {
+                    const field = { name, type, required };
+                    if (type === 'select' && options) {
+                        field.options = options.split(',').map(opt => opt.trim()).filter(opt => opt);
+                    }
+                    fields.push(field);
+                }
+            });
+            return fields;
+        }
+
+        document.getElementById('nodeTypeForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const token = localStorage.getItem('token');
+            const id = document.getElementById('nodeTypeId').value;
+            const configFields = JSON.stringify(getConfigFieldsData());
+            
+            const data = {
+                name: document.getElementById('name').value.trim(),
+                code: document.getElementById('code').value.trim(),
+                description: document.getElementById('description').value.trim(),
+                sort_order: parseInt(document.getElementById('sortOrder').value),
+                config_fields: configFields
+            };
+
+            try {
+                let response;
+                if (id) {
+                    response = await fetch(`${API_BASE_URL}/node-types/${id}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify(data)
+                    });
+                } else {
+                    response = await fetch(`${API_BASE_URL}/node-types`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify(data)
+                    });
+                }
+
+                const result = await response.json();
+                if (result.code === 200) {
+                    showAlert('success', id ? '更新成功' : '创建成功');
+                    closeModal();
+                    loadNodeTypes();
+                } else {
+                    showAlert('error', '操作失败：' + result.message);
+                }
+            } catch (error) {
+                console.error('操作失败:', error);
+                showAlert('error', '网络错误：' + error.message);
+            }
+        });
+
+        async function deleteNodeType(id) {
+            if (!confirm('确定要删除这个节点类型吗？')) return;
+            
+            const token = localStorage.getItem('token');
+            try {
+                const response = await fetch(`${API_BASE_URL}/node-types/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+                
+                if (data.code === 200) {
+                    showAlert('success', '删除成功');
+                    loadNodeTypes();
+                } else {
+                    showAlert('error', '删除失败：' + data.message);
+                }
+            } catch (error) {
+                console.error('删除失败:', error);
+                showAlert('error', '网络错误：' + error.message);
+            }
+        }
+
+        function showAlert(type, message) {
+            const alertEl = type === 'success' ? document.getElementById('alertSuccess') : document.getElementById('alertError');
+            alertEl.textContent = message;
+            alertEl.style.display = 'block';
+            setTimeout(() => { alertEl.style.display = 'none'; }, 3000);
+        }
+
+        // 点击模态框外部关闭
+        document.getElementById('modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+    </script>
+</body>
+</html>

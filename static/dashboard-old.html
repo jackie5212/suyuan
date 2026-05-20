@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>产品溯源系统 - 管理后台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        /* 顶部导航栏 */
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 0 30px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .navbar-brand {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .navbar-user {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-info {
+            text-align: right;
+        }
+
+        .user-name {
+            font-weight: 500;
+        }
+
+        .user-role {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .btn-logout {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-logout:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* 主容器 */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px;
+        }
+
+        /* 欢迎卡片 */
+        .welcome-card {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .welcome-card h1 {
+            color: #333;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .welcome-card p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* 功能卡片网格 */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .feature-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .feature-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            margin-bottom: 15px;
+        }
+
+        .feature-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .feature-desc {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .feature-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        .status-ready {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-dev {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        /* 企业信息卡片 */
+        .enterprise-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 30px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .info-row {
+            display: flex;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            width: 120px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .info-value {
+            flex: 1;
+            color: #333;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-approved {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-rejected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        /* 加载动画 */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <nav class="navbar">
+        <div class="navbar-brand">🔍 产品溯源系统</div>
+        <div class="navbar-user">
+            <div class="user-info">
+                <div class="user-name" id="userName">加载中...</div>
+                <div class="user-role" id="userRole">-</div>
+            </div>
+            <button class="btn-logout" onclick="logout()">退出登录</button>
+        </div>
+    </nav>
+
+    <!-- 主容器 -->
+    <div class="container">
+        <!-- 欢迎卡片 -->
+        <div class="welcome-card">
+            <h1>👋 欢迎回来，<span id="welcomeName">用户</span>！</h1>
+            <p>今天是 <span id="currentDate"></span>，祝您工作愉快！</p>
+        </div>
+
+        <!-- 企业信息（如果已关联） -->
+        <div id="enterpriseSection" style="display: none;">
+            <div class="enterprise-card">
+                <div class="card-header">
+                    <div class="card-title">🏢 企业信息</div>
+                    <button class="btn-primary" onclick="editEnterprise()">编辑信息</button>
+                </div>
+                <div id="enterpriseInfo">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <div>加载企业信息中...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 功能模块 -->
+        <div class="feature-grid">
+            <div class="feature-card" onclick="window.location.href='/category/manage'">
+                <div class="feature-icon">📂</div>
+                <div class="feature-title">分类管理</div>
+                <div class="feature-desc">管理产品分类，设置层级结构</div>
+                <span class="feature-status status-ready">可用</span>
+            </div>
+
+            <div class="feature-card" onclick="window.location.href='/product/list'">
+                <div class="feature-icon">📦</div>
+                <div class="feature-title">产品管理</div>
+                <div class="feature-desc">创建和管理产品信息，上下架控制</div>
+                <span class="feature-status status-ready">可用</span>
+            </div>
+
+            <div class="feature-card" onclick="window.location.href='/batch/manage'">
+                <div class="feature-icon">🏷️</div>
+                <div class="feature-title">批次管理</div>
+                <div class="feature-desc">创建和管理产品批次，生成溯源二维码</div>
+                <span class="feature-status status-ready">可用</span>
+            </div>
+
+            <div class="feature-card" onclick="window.location.href='/trace/manage'">
+                <div class="feature-icon">📍</div>
+                <div class="feature-title">溯源节点</div>
+                <div class="feature-desc">记录产品生产、加工、物流等环节</div>
+                <span class="feature-status status-ready">可用</span>
+            </div>
+
+            <div class="feature-card" onclick="window.location.href='/quality/manage'">
+                <div class="feature-icon">✅</div>
+                <div class="feature-title">质量检测</div>
+                <div class="feature-desc">上传和管理质量检测报告</div>
+                <span class="feature-status status-ready">可用</span>
+            </div>
+
+            <div class="feature-card" onclick="window.location.href='/scan/stats'">
+                <div class="feature-icon">📊</div>
+                <div class="feature-title">扫码统计</div>
+                <div class="feature-desc">查看产品扫码数据和统计分析</div>
+                <span class="feature-status status-ready">可用</span>
+            </div>
+
+            <div class="feature-card" onclick="window.location.href='/login'">
+                <div class="feature-icon">⚙️</div>
+                <div class="feature-title">系统设置</div>
+                <div class="feature-desc">修改个人信息和密码</div>
+                <span class="feature-status status-ready">可用</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://192.168.0.105:8080/api/v1'; // 局域网地址
+
+        // 页面加载时执行
+        window.addEventListener('load', function() {
+            // 检查是否已登录
+            const token = localStorage.getItem('token');
+            if (!token) {
+                alert('请先登录');
+                window.location.href = '/login';
+                return;
+            }
+
+            // 加载用户信息
+            loadUserInfo();
+            
+            // 加载企业信息
+            loadEnterpriseInfo();
+
+            // 显示当前日期
+            showCurrentDate();
+        });
+
+        // 加载用户信息
+        async function loadUserInfo() {
+            const token = localStorage.getItem('token');
+            const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
+
+            document.getElementById('userName').textContent = userInfo.nickname || '用户';
+            document.getElementById('welcomeName').textContent = userInfo.nickname || '用户';
+            
+            const roleMap = {
+                1: '企业管理员',
+                2: '企业员工',
+                3: '消费者'
+            };
+            document.getElementById('userRole').textContent = roleMap[userInfo.role] || '用户';
+        }
+
+        // 加载企业信息
+        async function loadEnterpriseInfo() {
+            const token = localStorage.getItem('token');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/enterprise/info`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200 && data.data) {
+                    const enterprise = data.data;
+                    document.getElementById('enterpriseSection').style.display = 'block';
+                    
+                    const statusMap = {
+                        0: '<span class="status-badge status-pending">待审核</span>',
+                        1: '<span class="status-badge status-approved">已通过</span>',
+                        2: '<span class="status-badge status-rejected">已拒绝</span>'
+                    };
+
+                    document.getElementById('enterpriseInfo').innerHTML = `
+                        <div class="info-row">
+                            <div class="info-label">企业名称</div>
+                            <div class="info-value">${enterprise.name}</div>
+                        </div>
+                        <div class="info-row">
+                            <div class="info-label">信用代码</div>
+                            <div class="info-value">${enterprise.credit_code}</div>
+                        </div>
+                        <div class="info-row">
+                            <div class="info-label">地址</div>
+                            <div class="info-value">${enterprise.address}</div>
+                        </div>
+                        <div class="info-row">
+                            <div class="info-label">联系人</div>
+                            <div class="info-value">${enterprise.contact}</div>
+                        </div>
+                        <div class="info-row">
+                            <div class="info-label">联系电话</div>
+                            <div class="info-value">${enterprise.phone}</div>
+                        </div>
+                        <div class="info-row">
+                            <div class="info-label">企业简介</div>
+                            <div class="info-value">${enterprise.description || '-'}</div>
+                        </div>
+                        <div class="info-row">
+                            <div class="info-label">审核状态</div>
+                            <div class="info-value">${statusMap[enterprise.status]}</div>
+                        </div>
+                    `;
+                } else {
+                    // 未关联企业，显示注册入口
+                    document.getElementById('enterpriseSection').style.display = 'block';
+                    document.getElementById('enterpriseInfo').innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-icon">🏢</div>
+                            <div>您还未关联企业</div>
+                            <button class="btn-primary" style="margin-top: 15px;" onclick="registerEnterprise()">
+                                立即注册企业
+                            </button>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('加载企业信息失败:', error);
+                document.getElementById('enterpriseInfo').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">⚠️</div>
+                        <div>加载企业信息失败</div>
+                    </div>
+                `;
+            }
+        }
+
+        // 显示当前日期
+        function showCurrentDate() {
+            const now = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('zh-CN', options);
+        }
+
+        // 退出登录
+        function logout() {
+            if (confirm('确定要退出登录吗？')) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('userInfo');
+                window.location.href = '/login';
+            }
+        }
+
+        // 注册企业
+        function registerEnterprise() {
+            window.location.href = '/enterprise/register';
+        }
+
+        // 编辑企业信息
+        function editEnterprise() {
+            alert('企业信息编辑功能即将开放，敬请期待！');
+        }
+    </script>
+</body>
+</html>

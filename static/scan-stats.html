@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>产品溯源系统 - 扫码统计</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 0 30px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .navbar-brand {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .navbar-user {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .btn-back {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-back:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .page-header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+        }
+
+        .page-title {
+            font-size: 24px;
+            color: #333;
+        }
+
+        .filter-bar {
+            background: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .filter-bar select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            text-align: center;
+        }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 28px;
+            margin: 0 auto 15px;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #999;
+        }
+
+        .batch-stats {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+
+        .batch-stats-header {
+            padding: 20px 30px;
+            border-bottom: 1px solid #eee;
+            font-size: 18px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .batch-item {
+            padding: 20px 30px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .batch-item:last-child {
+            border-bottom: none;
+        }
+
+        .batch-item:hover {
+            background: #f9f9f9;
+        }
+
+        .batch-info {
+            flex: 1;
+        }
+
+        .batch-no {
+            font-size: 16px;
+            color: #333;
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .batch-product {
+            font-size: 13px;
+            color: #999;
+        }
+
+        .batch-scan-stats {
+            text-align: right;
+        }
+
+        .scan-count {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .scan-label {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <div class="navbar">
+        <div class="navbar-brand">📊 产品溯源系统</div>
+        <div class="navbar-user">
+            <button class="btn-back" onclick="window.location.href='/dashboard'">← 返回</button>
+            <span id="userName">加载中...</span>
+        </div>
+    </div>
+
+    <!-- 主容器 -->
+    <div class="container">
+        <!-- 页面标题 -->
+        <div class="page-header">
+            <h1 class="page-title">扫码统计分析</h1>
+        </div>
+
+        <!-- 筛选栏 -->
+        <div class="filter-bar">
+            <label>选择批次：</label>
+            <select id="batchFilter" onchange="loadStats()">
+                <option value="">全部批次</option>
+            </select>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <div class="stat-icon">📱</div>
+                <div class="stat-value" id="totalScans">-</div>
+                <div class="stat-label">总扫码次数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📅</div>
+                <div class="stat-value" id="todayScans">-</div>
+                <div class="stat-label">今日扫码次数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🏷️</div>
+                <div class="stat-value" id="totalBatches">-</div>
+                <div class="stat-label">批次总数</div>
+            </div>
+        </div>
+
+        <!-- 批次扫码统计列表 -->
+        <div class="batch-stats">
+            <div class="batch-stats-header">各批次扫码统计</div>
+            <div id="batchStatsList">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📊</div>
+                    <p>加载中...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = '/api/v1';
+        let batches = [];
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUserInfo();
+            loadBatches();
+            loadStats();
+        });
+
+        // 加载用户信息
+        function loadUserInfo() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login';
+                return;
+            }
+
+            fetch(`${API_BASE_URL}/auth/profile`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    document.getElementById('userName').textContent = data.data.nickname;
+                }
+            })
+            .catch(err => {
+                console.error('Load user info error:', err);
+            });
+        }
+
+        // 加载批次列表
+        async function loadBatches() {
+            const token = localStorage.getItem('token');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/batches?page=1&page_size=100`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.code === 200) {
+                    batches = data.data.list || [];
+                    populateBatchSelect();
+                    document.getElementById('totalBatches').textContent = batches.length;
+                }
+            } catch (error) {
+                console.error('Load batches error:', error);
+            }
+        }
+
+        // 填充批次下拉框
+        function populateBatchSelect() {
+            const filterSelect = document.getElementById('batchFilter');
+            
+            // 清空现有选项（保留第一个默认选项）
+            filterSelect.innerHTML = '<option value="">全部批次</option>';
+            
+            batches.forEach(batch => {
+                const option = document.createElement('option');
+                option.value = batch.batch_no;
+                option.textContent = `${batch.batch_no} (${batch.product ? batch.product.name : '未知'})`;
+                filterSelect.appendChild(option);
+            });
+        }
+
+        // 加载统计数据
+        async function loadStats() {
+            const token = localStorage.getItem('token');
+            const batchNo = document.getElementById('batchFilter').value;
+            
+            let totalScans = 0;
+            let todayScans = 0;
+
+            if (batchNo) {
+                // 获取单个批次的统计数据
+                try {
+                    const response = await fetch(`${API_BASE_URL}/scan/stats/${batchNo}`, {
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        }
+                    });
+
+                    const data = await response.json();
+
+                    if (data.code === 200) {
+                        totalScans = data.data.total_scans || 0;
+                        todayScans = data.data.today_scans || 0;
+                        
+                        document.getElementById('totalScans').textContent = totalScans;
+                        document.getElementById('todayScans').textContent = todayScans;
+                    }
+                } catch (error) {
+                    console.error('Load stats error:', error);
+                }
+            } else {
+                // 获取所有批次的统计数据
+                for (const batch of batches) {
+                    try {
+                        const response = await fetch(`${API_BASE_URL}/scan/stats/${batch.batch_no}`, {
+                            headers: {
+                                'Authorization': `Bearer ${token}`
+                            }
+                        });
+
+                        const data = await response.json();
+
+                        if (data.code === 200) {
+                            totalScans += data.data.total_scans || 0;
+                            todayScans += data.data.today_scans || 0;
+                        }
+                    } catch (error) {
+                        console.error(`Load stats for batch ${batch.batch_no} error:`, error);
+                    }
+                }
+                
+                document.getElementById('totalScans').textContent = totalScans;
+                document.getElementById('todayScans').textContent = todayScans;
+            }
+
+            // 渲染批次统计列表
+            renderBatchStats();
+        }
+
+        // 渲染批次统计列表
+        async function renderBatchStats() {
+            const listEl = document.getElementById('batchStatsList');
+            const token = localStorage.getItem('token');
+
+            if (batches.length === 0) {
+                listEl.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📊</div>
+                        <p>暂无批次数据</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // 获取每个批次的统计数据
+            const batchStats = [];
+            for (const batch of batches) {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/scan/stats/${batch.batch_no}`, {
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        }
+                    });
+
+                    const data = await response.json();
+
+                    if (data.code === 200) {
+                        batchStats.push({
+                            batch: batch,
+                            totalScans: data.data.total_scans || 0,
+                            todayScans: data.data.today_scans || 0
+                        });
+                    }
+                } catch (error) {
+                    console.error(`Load stats for batch ${batch.batch_no} error:`, error);
+                    batchStats.push({
+                        batch: batch,
+                        totalScans: 0,
+                        todayScans: 0
+                    });
+                }
+            }
+
+            // 按总扫码次数排序
+            batchStats.sort((a, b) => b.totalScans - a.totalScans);
+
+            listEl.innerHTML = batchStats.map(stat => `
+                <div class="batch-item">
+                    <div class="batch-info">
+                        <div class="batch-no">${stat.batch.batch_no}</div>
+                        <div class="batch-product">${stat.batch.product ? stat.batch.product.name : '未知产品'}</div>
+                    </div>
+                    <div class="batch-scan-stats">
+                        <div class="scan-count">${stat.totalScans}</div>
+                        <div class="scan-label">总扫码 | 今日: ${stat.todayScans}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>

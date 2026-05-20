@@ -1,0 +1,20 @@
+<!--pages/login/login.wxml-->
+<view class="login-container">
+  <view class="logo-section">
+    <image class="logo" src="/images/logo.png" mode="aspectFit"></image>
+    <text class="title">产品溯源系统</text>
+    <text class="subtitle">扫码查询 · 品质保障</text>
+  </view>
+
+  <view class="login-section">
+    <button 
+      class="login-btn {{loading ? 'loading' : ''}}" 
+      bindtap="handleLogin"
+      disabled="{{loading}}"
+    >
+      {{loading ? '登录中...' : '微信一键登录'}}
+    </button>
+    
+    <text class="tips">登录即代表同意《用户协议》和《隐私政策》</text>
+  </view>
+</view>
